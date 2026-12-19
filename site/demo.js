@@ -3,6 +3,7 @@ import {
   ROPE_TOP, SAG, CARD_W, PEG_COLOR, PEG_LABEL,
   ropeY, ropePath, cardX, edgeFade, maxOffset,
   addItem, captureText, visibleItems, clockLabel,
+  cycleMark, emptyText, FILTERS,
 } from "./jemuran.js";
 
 export const DOWNLOAD_URL = "https://github.com/Qaysaraeel/stiq/releases/latest/download/Stiq.dmg";
@@ -40,6 +41,8 @@ const views = new Map(); // id -> { el, swing, peg, x, d, dying }
 const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
 
+/// Rope dip on a capture; capped so a burst of captures does not whip the line.
+const bounce = () => { sag.v = Math.min(sag.v + BOUNCE_V, BOUNCE_V * 1.5); };
 const spring = (v) => ({ x: v, v: 0, t: v });
 function step(o, h) {
   o.v += (-K * (o.x - o.t) - C * o.v) * h;
@@ -249,7 +252,7 @@ export function capture(content) {
   state.offset = 0;
   if (!state.open) setOpen(true);
   sync();
-  sag.v += BOUNCE_V;
+  bounce();
   kick();
   showInPill(item);
   live.textContent = `Tergantung di jemuran: ${item.kind === "text" ? item.value.slice(0, 80) : pillText.textContent}`;
@@ -317,7 +320,9 @@ document.getElementById("shot").addEventListener("click", () => {
 // ---- Layout ----------------------------------------------------------------
 function size() {
   S = innerWidth < 720 ? 0.7 : 1;
-  W = Math.min(innerWidth, 1600) / S;
+  // The rope starts past the header chips in the corners, so the filter tag never sits under the logo.
+  const gutter = innerWidth < 720 ? 60 : 124;
+  W = Math.min(innerWidth - 2 * gutter, 1600) / S;
   rig.style.width = `${W}px`;
   rig.style.marginLeft = `${-W / 2}px`;
   rig.style.scale = S;
@@ -334,6 +339,118 @@ export const width = () => W;
 export const scale = () => S;
 addEventListener("resize", size);
 
+// ---- Pegs: none → tandai → jepit → none, max 3 jepit -------------------------
+cardsEl.addEventListener("click", (e) => {
+  const peg = e.target.closest(".peg");
+  if (!peg || peg.disabled) return;
+  const id = Number(peg.dataset.id);
+  const { items, limitHit } = cycleMark(state.items, id);
+  if (limitHit) { toast("Maksimal 3 jepit"); return; }
+  state.items = items;
+  sync();
+  swingCard(id);
+});
+
+// ---- Filter: a tag clipped to the left end of the rope ----------------------
+const PEG_X = 44;
+const filterEl = document.createElement("div");
+filterEl.className = "filter-peg";
+filterEl.innerHTML = `
+  <button type="button" class="filter-tag" aria-haspopup="menu" aria-expanded="false">
+    <span class="filter-clip" aria-hidden="true"></span><span class="filter-label">Semua</span>
+    <svg width="8" height="5" viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+  </button>
+  <div class="menu" role="menu" hidden></div>`;
+rig.append(filterEl);
+const tag = filterEl.querySelector(".filter-tag");
+const menu = filterEl.querySelector(".menu");
+const emptyEl = document.createElement("p");
+emptyEl.className = "empty";
+emptyEl.hidden = true;
+rig.append(emptyEl);
+
+function renderMenu() {
+  menu.replaceChildren(...FILTERS.map((f) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", f.value === state.filter);
+    b.textContent = f.label;
+    b.addEventListener("click", () => { setFilter(f.value); showMenu(false); tag.focus(); });
+    return b;
+  }));
+}
+function showMenu(open) {
+  menu.hidden = !open;
+  tag.setAttribute("aria-expanded", open);
+  if (open) { renderMenu(); menu.querySelector('[aria-checked="true"]').focus(); }
+}
+function setFilter(f) {
+  state.filter = f;
+  state.offset = 0;
+  const label = FILTERS.find((x) => x.value === f).label;
+  filterEl.querySelector(".filter-label").textContent = label;
+  tag.classList.toggle("active", f !== "semua");
+  tag.setAttribute("aria-label", `Filter: ${label}`);
+  sync();
+}
+tag.addEventListener("click", () => showMenu(menu.hidden));
+filterEl.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { showMenu(false); tag.focus(); }
+  if (!menu.hidden && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    e.preventDefault();
+    const all = [...menu.children], i = all.indexOf(document.activeElement);
+    all[(i + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus();
+  }
+});
+document.addEventListener("pointerdown", (e) => { if (!filterEl.contains(e.target)) showMenu(false); });
+setFilter("semua");
+
+function placeFilter() {
+  filterEl.style.left = `${PEG_X}px`;
+  filterEl.style.top = `${ropeY(PEG_X, W) - 12}px`;
+  emptyEl.style.left = `${W / 2}px`;
+  emptyEl.style.top = `${ropeY(W / 2, W) + 18}px`;
+}
+onChange((shown) => {
+  placeFilter();
+  emptyEl.hidden = shown.length > 0 || !state.open;
+  emptyEl.textContent = emptyText(state.filter);
+  filterEl.classList.toggle("shown", state.open);
+  filterEl.inert = !state.open;
+});
+
+// ---- Sideways scroll: two fingers on the trackpad, or one on a touch screen --
+function scrollRow(delta) {
+  const shown = visibleItems(state.items, state.filter);
+  const max = maxOffset(shown.length, W);
+  if (max === 0) return false;
+  state.offset = Math.max(0, Math.min(max, state.offset + delta));
+  shown.forEach((item, i) => {
+    const v = views.get(item.id);
+    if (v) { v.x.t = v.x.x = cardX(i, shown.length, W, state.offset); v.x.v = 0; }
+  });
+  render();
+  return true;
+}
+addEventListener("wheel", (e) => {
+  if (!state.open) return;
+  const x = (e.clientX - rig.getBoundingClientRect().left) / S, y = e.clientY / S;
+  const rope = ropeY(x, W);
+  if (y < rope - 24 || y > rope + 112) return;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (scrollRow(d)) e.preventDefault();
+}, { passive: false });
+let touchX = null;
+cardsEl.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") touchX = e.clientX; });
+cardsEl.addEventListener("pointermove", (e) => {
+  if (touchX === null) return;
+  scrollRow((touchX - e.clientX) / S);
+  touchX = e.clientX;
+});
+addEventListener("pointerup", () => { touchX = null; });
+addEventListener("pointercancel", () => { touchX = null; });
+
 // ---- Opening: notch, pill widens, rope drops, the download card lands -------
 const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
 size();
@@ -343,6 +460,6 @@ size();
   await wait(450);
   state.items = [{ id: 0, kind: "download", value: "", fixed: true, mark: "jepit", created: Date.now() }, ...state.items];
   sync();
-  sag.v += BOUNCE_V;
+  bounce();
   kick();
 })();
