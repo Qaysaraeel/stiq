@@ -58,11 +58,11 @@ jobs:
           releaseBody: |
             Beta untuk macOS 13 ke atas (Apple Silicon dan Intel).
 
-            1. Unduh `Stiq.dmg`, buka, lalu seret Stiq ke Applications.
-            2. Buka Stiq. macOS akan menolaknya karena Stiq belum dinotarisasi Apple.
-            3. Buka System Settings → Privacy & Security, gulir ke bawah, klik **Open Anyway**.
+            1. Unduh `Stiq.dmg` lalu buka. macOS akan menolaknya karena Stiq belum dinotarisasi Apple.
+            2. Buka System Settings → Privacy & Security, gulir ke bawah, klik **Open Anyway**, lalu seret Stiq ke Applications.
+            3. Buka Stiq. macOS menolak sekali lagi, kali ini untuk aplikasinya. Klik **Open Anyway** lagi di tempat yang sama.
 
-            Langkah ini hanya sekali. Pembaruan berikutnya terpasang dari menu Stiq.
+            Pembaruan berikutnya terpasang dari menu Stiq, tanpa Open Anyway lagi.
             Panduan lengkap bergambar: [INSTALL.md](https://github.com/${{ github.repository }}/blob/main/INSTALL.md)
       # Stable name so the website can link releases/latest/download/Stiq.dmg.
       - name: Upload Stiq.dmg
