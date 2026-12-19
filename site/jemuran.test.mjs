@@ -18,8 +18,8 @@ test("new card goes right after pinned cards", () => {
   assert.deepEqual(items.map((i) => i.id), [0, 1, 3, 2]);
 });
 test("only loose cards count toward the cap", () => {
-  let items = [D, it(1, "jepit")]; for (let i = 2; i <= 14; i++) items = J.addItem(items, it(i)).items;
-  assert.equal(items.filter((i) => i.mark !== "jepit").length, 12); assert.ok(items.some((i) => i.id === 0));
+  let items = [D, it(1, "jepit")]; for (let i = 2; i <= 30; i++) items = J.addItem(items, it(i)).items;
+  assert.equal(items.filter((i) => i.mark !== "jepit").length, 24); assert.ok(items.some((i) => i.id === 0));
   assert.ok(!items.some((i) => i.id === 2));
 });
 test("mark cycles and the fourth pin is refused", () => {

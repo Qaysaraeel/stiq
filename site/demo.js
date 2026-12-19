@@ -3,7 +3,7 @@ import {
   ROPE_TOP, SAG, CARD_W, PEG_COLOR, PEG_LABEL,
   ropeY, ropePath, cardX, edgeFade, maxOffset,
   addItem, captureText, visibleItems, clockLabel,
-  cycleMark, emptyText, FILTERS,
+  cycleMark, emptyText, FILTERS, LEFT_MARGIN,
 } from "./jemuran.js";
 
 export const DOWNLOAD_URL = "https://github.com/Qaysaraeel/stiq/releases/latest/download/Stiq.dmg";
@@ -67,14 +67,20 @@ function cardBody(item) {
     const p = document.createElement("p");
     p.className = "card-text";
     p.textContent = item.value;
+    if (item.step) {
+      const n = document.createElement("b");
+      n.textContent = item.step;
+      p.prepend(n);
+    }
     c.append(p);
-    c.setAttribute("aria-label", `Teks: ${item.value}`);
+    c.setAttribute("aria-label", item.step ? `Langkah pasang ${item.step}: ${item.value}` : `Teks: ${item.value}`);
   } else {
     const f = document.createElement("div");
     f.className = "fill";
     f.style.background = item.value;
     c.append(f);
     c.setAttribute("aria-label", item.kind === "color" ? `Warna ${item.value}` : `Gambar ${item.label ?? ""}`);
+    if (item.credit) c.title = item.credit;
   }
   const chip = document.createElement("span");
   chip.className = "time";
@@ -294,9 +300,9 @@ document.addEventListener("copy", (e) => {
 
 // ---- Layout ----------------------------------------------------------------
 function size() {
-  S = innerWidth < 720 ? 0.7 : 1;
+  S = innerWidth < 720 ? 0.6 : 1;
   // The rope starts past the header chips in the corners, so the filter tag never sits under the logo.
-  const gutter = innerWidth < 720 ? 60 : 124;
+  const gutter = innerWidth < 720 ? 48 : 124;
   W = Math.min(innerWidth - 2 * gutter, 1600) / S;
   rig.style.width = `${W}px`;
   rig.style.marginLeft = `${-W / 2}px`;
@@ -412,9 +418,6 @@ function scrollRow(delta) {
 }
 addEventListener("wheel", (e) => {
   if (!state.open) return;
-  const x = (e.clientX - rig.getBoundingClientRect().left) / S, y = e.clientY / S;
-  const rope = ropeY(x, W);
-  if (y < rope - 24 || y > rope + 112) return;
   const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   if (scrollRow(d)) e.preventDefault();
 }, { passive: false });
@@ -427,6 +430,39 @@ cardsEl.addEventListener("pointermove", (e) => {
 });
 addEventListener("pointerup", () => { touchX = null; });
 addEventListener("pointercancel", () => { touchX = null; });
+// Tabbing onto a card outside the row brings it into view.
+cardsEl.addEventListener("focusin", (e) => {
+  const id = Number(e.target.closest(".hang")?.dataset.id);
+  const shown = visibleItems(state.items, state.filter);
+  const i = shown.findIndex((item) => item.id === id);
+  if (i < 0) return;
+  const x = cardX(i, shown.length, W, state.offset);
+  const min = LEFT_MARGIN + CARD_W / 2;
+  if (x < min) scrollRow(x - min);
+  else if (x > W - min) scrollRow(x - (W - min));
+});
+
+// ---- Preview cards hung on load: install steps first, then captures -----------
+const photo = (file, label, credit) => ({ kind: "image", value: `url("img/${file}.webp") center / cover`, src: `img/${file}.webp`, label, credit });
+const text = (value, step) => ({ kind: "text", value, step });
+const color = (value) => ({ kind: "color", value });
+const PREVIEW = [
+  text("Buka Stiq.dmg", 1),
+  text("Diblokir? Privacy & Security, lalu Open Anyway", 2),
+  photo("install-blocked-dmg", "Peringatan macOS: Stiq.dmg Tidak Dibuka"),
+  text("Seret Stiq ke Applications", 3),
+  text("Buka Stiq, macOS memblokir lagi", 4),
+  text("Klik Open Anyway sekali lagi", 5),
+  text("Ikuti onboarding, lalu tekan ⌥Space", 6),
+  photo("kafe-hangat", "kafe hangat", "Foto: Henry Williams di Unsplash"),
+  text("Kami ingin terasa hangat, jujur, dan lokal."),
+  color("#C2410C"),
+  photo("kafe-kisi", "kafe berkisi kayu", "Foto: Iván Antonio di Unsplash"),
+  text("Logo harus terbaca di gelas kertas 8 oz."),
+  color("#3B2416"),
+  photo("kafe-terang", "kafe terang", "Foto: jerry chen di Unsplash"),
+  text("Warna senja boleh berani."),
+];
 
 // ---- Opening: notch, pill widens, rope drops, the download card lands -------
 const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
@@ -435,7 +471,13 @@ size();
   await wait(250);
   setOpen(scrollY < FOLD);
   await wait(450);
-  state.items = [{ id: 0, kind: "download", value: "", fixed: true, mark: "jepit", created: Date.now() }, ...state.items];
+  const now = Date.now();
+  state.items = [
+    { id: 0, kind: "download", value: "", fixed: true, mark: "jepit", created: now },
+    // Earlier cards count as newer, so the install steps are the last to fall off the rope.
+    ...PREVIEW.map((c, i) => ({ ...c, id: nextId++, mark: "none", created: now - i * 1000 })),
+    ...state.items,
+  ];
   sync();
   bounce();
   kick();

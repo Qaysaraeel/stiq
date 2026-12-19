@@ -8,7 +8,7 @@ export const CARD_H = 100;
 export const STEP = CARD_W + 16;
 export const LEFT_MARGIN = 104;
 export const MAX_PINS = 3;
-export const MAX_LOOSE = 12;
+export const MAX_LOOSE = 24;
 export const MAX_TEXT = 2000;
 
 export const PEG_COLOR = { none: "#8A8A8F", tandai: "#F5C518", jepit: "#FF6A2B" };
