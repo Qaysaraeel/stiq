@@ -293,20 +293,25 @@ export function decorateRef(ref) {
   b.type = "button";
   b.className = "ref-copy";
   b.textContent = "Salin gambar";
-  b.addEventListener("click", (e) => {
-    e.stopPropagation();
-    capture({ kind: "image", value: refBackground(ref), label: ref.dataset.dim, src: ref.dataset.src || undefined });
-  });
   ref.append(b);
 }
 document.querySelectorAll(".ref").forEach(decorateRef);
 
-document.querySelectorAll(".sw").forEach((b) =>
-  b.addEventListener("click", () => {
-    navigator.clipboard?.writeText(b.dataset.hex).catch(() => {});
-    capture({ kind: "color", value: b.dataset.hex });
-  }),
-);
+// Delegated, so the buttons keep working after the artboard editor rebuilds its layers.
+document.addEventListener("click", (e) => {
+  if (!(e.target instanceof Element)) return;
+  const copyBtn = e.target.closest(".ref-copy");
+  if (copyBtn) {
+    const ref = copyBtn.closest(".ref");
+    capture({ kind: "image", value: refBackground(ref), label: ref.dataset.dim, src: ref.dataset.src || undefined });
+    return;
+  }
+  const sw = e.target.closest(".sw");
+  if (sw) {
+    navigator.clipboard?.writeText(sw.dataset.hex).catch(() => {});
+    capture({ kind: "color", value: sw.dataset.hex });
+  }
+});
 
 document.getElementById("shot").addEventListener("click", () => {
   const flash = document.createElement("div");
