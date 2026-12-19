@@ -1,6 +1,8 @@
 // Artboard editor: the brief becomes a small canvas the visitor can change, like a frame in Figma.
 import { createHistory, addLayer, updateLayer, removeLayer, shortcutFor, MIN_SIZE } from "./board.js";
-import { keys, toast, decorateRef } from "./demo.js";
+import { keys, toast, decorateRef, capture, cardOf, rigEl, state, scale } from "./demo.js";
+import { classifyDrop } from "./drop.js";
+import { captureText } from "./jemuran.js";
 
 const board = document.getElementById("artboard");
 const toolbar = document.getElementById("toolbar");
@@ -370,6 +372,108 @@ addEventListener("resize", () => {
   showToolbar();
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => { if (!h.canUndo && !h.canRedo && !isEditing()) build(); }, 150);
+});
+
+// ---- Cards from the rope onto the artboard -------------------------------------
+const overBoard = (x, y) => {
+  const r = board.getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+};
+
+document.addEventListener("stiq:paste-card", (e) => {
+  placeOnBoard(e.detail);
+  board.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  toast("Ditempel ke artboard");
+});
+
+rigEl.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || e.pointerType === "touch" || !(e.target instanceof Element) || e.target.closest("button, a")) return;
+  const card = e.target.closest(".card");
+  const item = card && cardOf(Number(card.closest(".hang").dataset.id));
+  if (!item || item.kind === "download") return;
+  e.preventDefault(); // no text selection sweeping across the page while a card is dragged
+  const x0 = e.clientX, y0 = e.clientY, r = card.getBoundingClientRect();
+  let ghost = null;
+  const move = (ev) => {
+    if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+    if (!ghost) {
+      ghost = card.cloneNode(true);
+      ghost.classList.add("ghost");
+      ghost.removeAttribute("tabindex");
+      Object.assign(ghost.style, { width: px(r.width), height: px(r.height) });
+      document.body.append(ghost);
+      document.dispatchEvent(new CustomEvent("stiq:card-drag", { detail: item }));
+    }
+    ghost.style.translate = `${ev.clientX - (x0 - r.left)}px ${ev.clientY - (y0 - r.top)}px`;
+    board.classList.toggle("drop-target", overBoard(ev.clientX, ev.clientY));
+  };
+  const up = (ev) => {
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", up);
+    removeEventListener("pointercancel", up);
+    board.classList.remove("drop-target");
+    if (!ghost) return;
+    ghost.remove();
+    // The click that ends a drag must not also act on the card.
+    addEventListener("click", (c) => c.stopPropagation(), { capture: true, once: true });
+    if (ev.type === "pointerup" && overBoard(ev.clientX, ev.clientY)) placeOnBoard(item, ev.clientX, ev.clientY);
+  };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", up);
+  addEventListener("pointercancel", up);
+});
+
+// ---- Files and text dragged in from outside the page --------------------------------
+const kindOf = (dt) => classifyDrop([...dt.types], [...dt.items].filter((i) => i.kind === "file"));
+const overRope = (y) => state.open && y < rigEl.getBoundingClientRect().top + 180 * scale();
+
+function dropTarget(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (el?.closest('#artboard .layer[data-kind="frame"]')) return "frame";
+  if (overBoard(e.clientX, e.clientY)) return "board";
+  if (overRope(e.clientY)) return "rope";
+  return null;
+}
+
+function clearDropState() {
+  rigEl.classList.remove("dropping");
+  board.classList.remove("drop-target");
+}
+
+document.addEventListener("dragover", (e) => {
+  const kind = kindOf(e.dataTransfer);
+  if (kind === "none") return;
+  e.preventDefault(); // never let the browser open a dropped file in place of the page
+  const t = kind === "reject" ? null : dropTarget(e);
+  e.dataTransfer.dropEffect = t ? "copy" : "none";
+  rigEl.classList.toggle("dropping", t === "rope");
+  board.classList.toggle("drop-target", t === "board" || t === "frame");
+});
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) clearDropState(); });
+
+document.addEventListener("drop", (e) => {
+  const kind = kindOf(e.dataTransfer);
+  if (kind === "none") return;
+  e.preventDefault();
+  clearDropState();
+  if (kind === "reject") { toast("Hanya gambar atau teks"); return; }
+  const t = dropTarget(e);
+  if (!t) return;
+  let content;
+  if (kind === "image") {
+    const file = [...e.dataTransfer.files].find((f) => f.type.startsWith("image/"));
+    const src = URL.createObjectURL(file);
+    // Revoked once its card has left the rope and no layer on the board still shows it.
+    const revoke = () => { if (!layers().some((l) => l.src === src)) URL.revokeObjectURL(src); };
+    content = { kind: "image", value: `url("${src}") center / cover`, src, label: file.name, revoke };
+    if (t === "frame") { fillFrame(document.elementFromPoint(e.clientX, e.clientY), src); return; }
+  } else {
+    const value = captureText(e.dataTransfer.getData("text/plain"));
+    if (!value) return;
+    content = { kind: "text", value };
+  }
+  if (t === "rope") capture(content);
+  else placeOnBoard(content, e.clientX, e.clientY);
 });
 
 setTool("v");

@@ -85,7 +85,16 @@ function cardBody(item) {
   copy.type = "button";
   copy.textContent = "Salin";
   copy.addEventListener("click", (e) => { e.stopPropagation(); copyItem(item, c); });
-  actions.append(copy);
+  const paste = document.createElement("button");
+  paste.type = "button";
+  paste.textContent = "Tempel";
+  paste.title = "Tempel ke artboard";
+  paste.setAttribute("aria-label", "Tempel ke artboard");
+  paste.addEventListener("click", (e) => {
+    e.stopPropagation();
+    document.dispatchEvent(new CustomEvent("stiq:paste-card", { detail: item }));
+  });
+  actions.append(copy, paste);
   c.append(chip, actions);
   return c;
 }
@@ -190,6 +199,9 @@ function render() {
 export const kickRender = kick;
 
 // ---- Open / close ----------------------------------------------------------
+export const rigEl = rig;
+export const cardOf = (id) => state.items.find((i) => i.id === id);
+
 export function setOpen(open) {
   state.open = open;
   pill.classList.toggle("open", open);

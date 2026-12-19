@@ -232,3 +232,11 @@ footer a:hover { color: var(--ink); }
 #toolbar button[aria-pressed="true"] { background: var(--select); color: #fff; }
 #toolbar .tb-reset { padding: 0 12px; color: var(--muted); }
 .tb-sep { width: 1px; height: 24px; margin: 0 4px; background: var(--hair); }
+
+/* ---- Drag and drop ---- */
+.ghost { position: fixed; left: 0; top: 0; z-index: 60; margin: 0; pointer-events: none; rotate: 4deg; opacity: .92; box-shadow: 0 18px 40px rgba(0, 0, 0, .3); }
+.ghost .actions, .ghost .time { display: none; }
+.rig.dropping .rope-line { stroke: var(--orange); stroke-width: 4; }
+.rope-line { transition: stroke .15s, stroke-width .15s; }
+#artboard.drop-target { box-shadow: 0 0 0 2px var(--select), 0 20px 60px rgba(0, 0, 0, .08); }
+.hang:hover .time, .card:focus-within .time { opacity: 0; }
