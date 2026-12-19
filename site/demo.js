@@ -372,6 +372,7 @@ cardsEl.addEventListener("click", (e) => {
   if (limitHit) { toast("Maksimal 3 jepit"); return; }
   state.items = items;
   sync();
+  peg.focus(); // re-ordering the cards moves this node, which drops keyboard focus
   swingCard(id);
 });
 
@@ -448,8 +449,9 @@ onChange((shown) => {
 function scrollRow(delta) {
   const shown = visibleItems(state.items, state.filter);
   const max = maxOffset(shown.length, W);
-  if (max === 0) return false;
-  state.offset = Math.max(0, Math.min(max, state.offset + delta));
+  const next = Math.max(0, Math.min(max, state.offset + delta));
+  if (next === state.offset) return false; // at either end the wheel scrolls the page again
+  state.offset = next;
   shown.forEach((item, i) => {
     const v = views.get(item.id);
     if (v) { v.x.t = v.x.x = cardX(i, shown.length, W, state.offset); v.x.v = 0; }

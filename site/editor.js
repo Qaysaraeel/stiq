@@ -10,7 +10,7 @@ const snapshot = board.innerHTML;
 const els = new Map(); // layer id -> element
 let h = createHistory({ bounds: { w: 1, h: 1 }, layers: [] });
 let nextId = 1, selected = null, editingId = null, tool = "v";
-let freshId = null; // a text layer just made with T: its creation and first typing undo as one step
+let freshId = null, freshState = null; // a text layer just made with T: its creation and first typing undo as one step
 
 export const isEditing = () => editingId !== null;
 const typingIn = (t) => t instanceof Element && !!t.closest('input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]');
@@ -146,11 +146,14 @@ function finishEdit() {
   const text = el.textContent.trim();
   if (id === freshId) {
     freshId = null;
-    const made = layer(id);
-    h.undo(); // drop the placeholder step, then record the finished layer once
-    if (text) commit(addLayer(h.state, { ...made, text }));
-    else render();
-    return;
+    if (h.state === freshState) {
+      const made = layer(id);
+      h.undo(); // drop the placeholder step, then record the finished layer once
+      if (text) commit(addLayer(h.state, { ...made, text }));
+      else render();
+      return;
+    }
+    // Something else was committed while typing: treat it as an ordinary edit.
   }
   if (!text) commit(removeLayer(h.state, id));
   else if (text !== layer(id)?.text) commit(updateLayer(h.state, id, { text }));
@@ -220,6 +223,7 @@ function newText(p) {
   commit(addLayer(h.state, { id, kind: "text", text: "Teks baru", x: p.x, y: p.y - 12, w: 240, h: 26 }));
   setTool("v");
   freshId = id;
+  freshState = h.state;
   startEdit(id);
 }
 
@@ -414,9 +418,10 @@ rigEl.addEventListener("pointerdown", (e) => {
     board.classList.remove("drop-target");
     if (!ghost) return;
     ghost.remove();
+    if (ev.type !== "pointerup") return;
     // The click that ends a drag must not also act on the card.
     addEventListener("click", (c) => c.stopPropagation(), { capture: true, once: true });
-    if (ev.type === "pointerup" && overBoard(ev.clientX, ev.clientY)) placeOnBoard(item, ev.clientX, ev.clientY);
+    if (overBoard(ev.clientX, ev.clientY)) placeOnBoard(item, ev.clientX, ev.clientY);
   };
   addEventListener("pointermove", move);
   addEventListener("pointerup", up);
@@ -444,7 +449,8 @@ document.addEventListener("dragover", (e) => {
   const kind = kindOf(e.dataTransfer);
   if (kind === "none") return;
   e.preventDefault(); // never let the browser open a dropped file in place of the page
-  const t = kind === "reject" ? null : dropTarget(e);
+  // A rejected file still accepts the drop over a target, so the drop handler can say why.
+  const t = dropTarget(e);
   e.dataTransfer.dropEffect = t ? "copy" : "none";
   rigEl.classList.toggle("dropping", t === "rope");
   board.classList.toggle("drop-target", t === "board" || t === "frame");
@@ -456,9 +462,9 @@ document.addEventListener("drop", (e) => {
   if (kind === "none") return;
   e.preventDefault();
   clearDropState();
-  if (kind === "reject") { toast("Hanya gambar atau teks"); return; }
   const t = dropTarget(e);
   if (!t) return;
+  if (kind === "reject") { toast("Hanya gambar atau teks"); return; }
   let content;
   if (kind === "image") {
     const file = [...e.dataTransfer.files].find((f) => f.type.startsWith("image/"));
