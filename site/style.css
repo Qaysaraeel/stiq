@@ -47,7 +47,8 @@ main { max-width: 1080px; margin: 0 auto; padding: calc(var(--jemuran-h) + 8px) 
 
 /* The whole page is one screen: the clothesline above, the headline in the space below it. */
 .hero { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: calc(100svh - var(--jemuran-h) - 8px); padding-bottom: 6vh; box-sizing: border-box; }
-.hero h1 { margin: 0; font-size: clamp(32px, 8.8vw, 76px); line-height: 1.02; letter-spacing: -.04em; font-weight: 650; text-wrap: balance; }
+@font-face { font-family: "Instrument Serif"; src: url("fonts/instrument-serif.woff2") format("woff2"); font-display: swap; }
+.hero h1 { margin: 0; font-family: "Instrument Serif", Georgia, serif; font-size: clamp(38px, 10.4vw, 92px); line-height: 1.04; letter-spacing: -.005em; font-weight: 400; text-wrap: balance; }
 /* Each word is filled with a gradient whose bright band keeps passing through, so the headline stays alive. */
 .hero .w {
   --ink-a: var(--ink); --glint: #ff9a62; display: inline-block; transform-origin: 50% -0.6em; padding-bottom: .08em; margin-bottom: -.08em;
