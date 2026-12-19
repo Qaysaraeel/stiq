@@ -18,19 +18,12 @@ stage.innerHTML = `
     <svg class="rope" aria-hidden="true"><path class="rope-halo"/><path class="rope-line"/></svg>
     <span class="rope-end"></span><span class="rope-end"></span>
     <div class="cards" role="list" aria-label="Kartu di jemuran"></div>
-    <button class="pill" type="button" aria-expanded="false" aria-label="Buka atau tutup jemuran (⌥Space)">
-      <span class="pill-thumb"><img src="icon.png" alt=""></span>
-      <span class="pill-text">Salin apa saja di halaman ini</span>
-    </button>
   </div>
   <p class="sr-only" aria-live="polite"></p>`;
 const rig = stage.querySelector(".rig");
 const rope = stage.querySelector(".rope");
 const [endL, endR] = stage.querySelectorAll(".rope-end");
 const cardsEl = stage.querySelector(".cards");
-const pill = stage.querySelector(".pill");
-const pillThumb = pill.querySelector(".pill-thumb");
-const pillText = pill.querySelector(".pill-text");
 const live = stage.querySelector(".sr-only");
 
 // ---- State -----------------------------------------------------------------
@@ -199,8 +192,6 @@ export const kickRender = kick;
 
 export function setOpen(open) {
   state.open = open;
-  pill.classList.toggle("open", open);
-  pill.setAttribute("aria-expanded", open);
   rope.style.opacity = open ? 1 : 0;
   stage.classList.toggle("open", open);
   sag.t = open ? SAG : 0;
@@ -218,7 +209,6 @@ addEventListener("scroll", () => {
   if (top !== wasTop) setOpen(top);
   wasTop = top;
 }, { passive: true });
-pill.addEventListener("click", () => setOpen(!state.open));
 
 const typing = (t) => t instanceof Element && (t.isContentEditable || t.closest("input, textarea, select"));
 /// Replaced by the artboard editor so ⌥Space never fires while a text layer is being edited.
@@ -240,16 +230,6 @@ export function toast(text, ms = 2500) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms);
 }
 
-function showInPill(item) {
-  pillThumb.replaceChildren();
-  pillThumb.style.background = item.kind === "text" ? "" : item.value;
-  pillThumb.classList.toggle("text", item.kind === "text");
-  if (item.kind === "text") pillThumb.textContent = "“";
-  pillText.textContent =
-    item.kind === "text" ? `“${item.value}”` : item.kind === "color" ? `Warna ${item.value}` : `${item.label === "Screenshot" ? "Screenshot" : "Gambar"} ${item.label === "Screenshot" ? "" : item.label ?? ""}`.trim();
-  if (!reduce) { pill.classList.remove("ping"); void pill.offsetWidth; pill.classList.add("ping"); }
-}
-
 /// Hangs a new card. `content` is { kind: "text"|"image"|"color", value, label? }.
 export function capture(content) {
   const item = { ...content, id: nextId++, created: Date.now(), mark: "none" };
@@ -261,8 +241,7 @@ export function capture(content) {
   sync();
   bounce();
   kick();
-  showInPill(item);
-  live.textContent = `Tergantung di jemuran: ${item.kind === "text" ? item.value.slice(0, 80) : pillText.textContent}`;
+  live.textContent = `Tergantung di jemuran: ${item.kind === "text" ? item.value.slice(0, 80) : item.kind === "color" ? `warna ${item.value}` : "gambar"}`;
   peek();
   return item;
 }
@@ -464,7 +443,7 @@ const PREVIEW = [
   text("Warna senja boleh berani."),
 ];
 
-// ---- Opening: notch, pill widens, rope drops, the download card lands -------
+// ---- Opening: rope drops, the download card lands -------
 const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
 size();
 (async () => {
