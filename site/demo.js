@@ -281,7 +281,7 @@ document.addEventListener("copy", (e) => {
 function size() {
   S = innerWidth < 720 ? 0.6 : 1;
   // The rope starts past the header chips in the corners, so the filter tag never sits under the logo.
-  const gutter = innerWidth < 720 ? 48 : 124;
+  const gutter = innerWidth < 720 ? 56 : 140;
   W = Math.min(innerWidth - 2 * gutter, 1600) / S;
   rig.style.width = `${W}px`;
   rig.style.marginLeft = `${-W / 2}px`;
@@ -461,3 +461,13 @@ size();
   bounce();
   kick();
 })();
+
+// ---- Backdrop light follows the cursor --------------------------------------
+const panel = document.querySelector(".panel");
+addEventListener("pointermove", (e) => {
+  const r = panel.getBoundingClientRect();
+  document.body.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1));
+  document.body.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100).toFixed(1));
+  document.body.classList.add("pointing");
+});
+document.documentElement.addEventListener("pointerleave", () => document.body.classList.remove("pointing"));
