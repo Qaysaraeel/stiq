@@ -1,86 +1,132 @@
-/* Same language as the onboarding: system font, system colours, light and dark. */
+/* The page is a design canvas: dotted backdrop, layers on top, the Stiq clothesline hanging over it. */
 :root {
+  --canvas: #f2f2f3; --dot: rgba(0, 0, 0, .1); --ink: #0b0b0c; --muted: #55555b; --hair: rgba(0, 0, 0, .1);
+  --chip: rgba(255, 255, 255, .72); --chip-hover: rgba(255, 255, 255, .95);
+  --line: #2b2b2e; --halo: rgba(255, 255, 255, .8);
+  --orange: #ff6a2b; --orange-ink: #b8410f; --select: #0d99ff;
+  --jemuran-h: 330px;
   color-scheme: light dark;
-  --accent: #007aff;
-  --bg: #f5f5f7;
-  --label: rgba(0, 0, 0, 0.88);
-  --secondary: rgba(0, 0, 0, 0.55);
-  --sep: rgba(0, 0, 0, 0.1);
-  --group: #fff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent: #0a84ff;
-    --bg: #1c1c1e;
-    --label: rgba(255, 255, 255, 0.9);
-    --secondary: rgba(255, 255, 255, 0.58);
-    --sep: rgba(255, 255, 255, 0.1);
-    --group: #2c2c2e;
+    --canvas: #1b1b1d; --dot: rgba(255, 255, 255, .08); --ink: #f5f5f7; --muted: #a5a5ad; --hair: rgba(255, 255, 255, .12);
+    --chip: rgba(44, 44, 46, .72); --chip-hover: rgba(58, 58, 60, .95);
+    --line: #d4d4d8; --halo: rgba(0, 0, 0, .45); --orange-ink: #ff8a55;
   }
 }
-@supports (color: -apple-system-control-accent) {
-  :root { --accent: -apple-system-control-accent; }
-}
-
 * { box-sizing: border-box; }
-html { background: var(--bg); }
+html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  color: var(--label);
-  font: 17px/1.47 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  margin: 0; color: var(--ink); background: var(--canvas);
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.3px); background-size: 22px 22px;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
-main { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 0 24px; }
+a { color: inherit; }
+kbd { font: inherit; font-size: .85em; font-weight: 600; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--hair); background: var(--chip); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--select); outline-offset: 3px; }
 
-.hero { text-align: center; padding: 72px 0 56px; }
-.icon { width: 112px; height: 112px; }
-h1 { font-size: 48px; line-height: 1.08; font-weight: 700; letter-spacing: -0.02em; margin: 16px 0 12px; }
-.pitch { font-size: 21px; line-height: 1.38; color: var(--secondary); margin: 0 auto 28px; max-width: 30em; text-wrap: balance; }
+/* Header: two glass chips at the canvas corners, clear of the notch in the middle. */
+.chrome { position: fixed; top: 12px; left: 16px; right: 16px; z-index: 30; display: flex; justify-content: space-between; pointer-events: none; }
+.chip {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px;
+  border-radius: 14px; border: 1px solid var(--hair); background: var(--chip); color: var(--ink); text-decoration: none;
+  font-size: 14px; font-weight: 600; -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 18px rgba(0, 0, 0, .06); transition: background .15s, transform .15s;
+}
+.chip:hover { background: var(--chip-hover); }
+.chip:active { transform: scale(.97); }
+.chip.brand { font-size: 17px; letter-spacing: -.01em; padding-right: 16px; }
+.chip.brand img { border-radius: 7px; }
+
+/* Space the open clothesline needs; the line itself is drawn by demo.js. */
+#stage { position: fixed; inset: 0 0 auto; height: var(--jemuran-h); z-index: 20; pointer-events: none; }
+
+main { max-width: 1080px; margin: 0 auto; padding: calc(var(--jemuran-h) + 8px) 24px 0; }
+
+.hero h1 { margin: 0; max-width: 13ch; font-size: clamp(42px, 6.6vw, 76px); line-height: .98; letter-spacing: -.04em; font-weight: 680; text-wrap: balance; }
+.lede { max-width: 46ch; margin: 22px 0 0; font-size: 18px; color: var(--muted); text-wrap: pretty; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin-top: 30px; }
 .download {
-  display: inline-block;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 600;
-  text-decoration: none;
-  padding: 12px 24px;
-  border-radius: 980px;
+  display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 14px;
+  background: var(--orange); color: #1a0b03; font-weight: 650; text-decoration: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 8px 20px rgba(255, 106, 43, .3); transition: transform .15s, box-shadow .15s;
 }
-.download:hover { filter: brightness(1.08); }
-.download:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
-.meta { font-size: 14px; color: var(--secondary); margin: 14px 0 0; }
+.download:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 12px 26px rgba(255, 106, 43, .38); }
+.download:active { transform: none; }
+.meta { font-size: 14px; color: var(--muted); }
+.mac-only { display: none; margin: 14px 0 0; font-size: 14px; color: var(--muted); }
 
-.install { padding-bottom: 48px; }
-h2 { font-size: 22px; font-weight: 700; margin: 0 0 14px; }
-.group { list-style: none; margin: 0; padding: 0; background: var(--group); border-radius: 12px; }
-.group li { display: flex; gap: 14px; padding: 14px 18px; font-size: 15px; line-height: 1.45; }
-.group li + li { border-top: 1px solid var(--sep); }
-.n {
-  flex: none;
-  width: 24px; height: 24px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 13px; font-weight: 600;
-  display: grid; place-items: center;
-  margin-top: 1px;
+/* Artboard: white frame on the canvas, Figma-like frame label above it. */
+.board { position: relative; margin-top: 96px; }
+.frame-head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 8px; }
+.frame-label { font-size: 12px; color: var(--muted); }
+.ghost { min-height: 36px; padding: 0 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--chip); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ghost:hover { background: var(--chip-hover); }
+.ghost kbd { margin-left: 4px; background: none; border-color: transparent; color: var(--muted); }
+#artboard {
+  position: relative; display: grid; grid-template-columns: 1.1fr 1fr; gap: 44px; padding: 48px;
+  background: #fff; color: #161616; box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 24px 60px rgba(0, 0, 0, .1);
 }
-code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
-.note { font-size: 14px; color: var(--secondary); margin: 12px 4px 0; }
+.layer { margin: 0; }
+.eyebrow { font-size: 12px; font-weight: 600; color: #85858b; margin-bottom: 6px; }
+.title { font-size: 32px; line-height: 1.1; letter-spacing: -.025em; font-weight: 680; margin-bottom: 30px; }
+.quote { padding: 4px 0 4px 14px; border-left: 3px solid #f6b26b; font-size: 17px; line-height: 1.5; margin-bottom: 18px; }
+.quote::selection { background: #ffd8c2; }
+.type-sample { margin-top: 26px; font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -.04em; color: #c2410c; }
+.refs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ref { position: relative; aspect-ratio: 4 / 5; border-radius: 4px; background: var(--ph) center / cover; }
+.palette { display: flex; gap: 10px; margin-top: 28px; }
+.sw { flex: 1; min-width: 0; border: 0; padding: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: #161616; }
+.sw span { display: block; height: 52px; border-radius: 4px; margin-bottom: 6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .07); transition: translate .15s; }
+.sw:hover span { translate: 0 -2px; }
+.sw small { font-size: 11px; font-variant-numeric: tabular-nums; color: #6b6b70; }
 
-footer {
-  display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center;
-  padding: 24px; border-top: 1px solid var(--sep);
-  font-size: 13px; color: var(--secondary);
+/* Figma-style comments explaining the features. */
+.notes { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); row-gap: 28px; margin: 88px 0 0; }
+.note { display: flex; gap: 10px; align-items: flex-start; max-width: 360px; }
+.note.n1 { grid-column: 1 / 6; }
+.note.n2 { grid-column: 6 / 11; margin-top: 56px; }
+.note.n3 { grid-column: 3 / 8; }
+.note i {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 4px;
+  background: var(--orange); color: #fff; font: 700 13px/1 inherit; font-style: normal; box-shadow: 0 4px 10px rgba(0, 0, 0, .18);
 }
-footer a { color: var(--accent); text-decoration: none; }
-footer a:hover { text-decoration: underline; }
+.note p { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--chip-hover); border: 1px solid var(--hair); font-size: 14px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0, 0, 0, .08); }
 
-@media (max-width: 480px) {
-  .hero { padding: 48px 0 40px; }
-  .icon { width: 88px; height: 88px; }
-  h1 { font-size: 40px; }
-  .pitch { font-size: 19px; }
+#install { margin-top: 120px; max-width: 640px; }
+#install h2 { margin: 0 0 18px; font-size: 30px; letter-spacing: -.025em; line-height: 1.1; }
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.steps li::marker { color: var(--orange-ink); font-weight: 700; }
+.aside { color: var(--muted); font-size: 14px; }
+.privacy { margin: 72px 0 0; max-width: 46ch; font-size: 20px; line-height: 1.4; letter-spacing: -.01em; }
+.privacy p { margin: 0; }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 22px; max-width: 1080px; margin: 96px auto 0; padding: 22px 24px 40px; border-top: 1px solid var(--hair); font-size: 13px; color: var(--muted); }
+footer a { text-decoration: none; }
+footer a:hover { color: var(--ink); }
+
+#toast {
+  position: fixed; left: 50%; bottom: 24px; translate: -50% 12px; z-index: 40; padding: 9px 14px; border-radius: 10px;
+  background: rgba(11, 11, 12, .92); color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s;
+}
+#toast.show { opacity: 1; translate: -50% 0; }
+
+@media (max-width: 720px) {
+  :root { --jemuran-h: 240px; }
+  main { padding-left: 18px; padding-right: 18px; }
+  .chrome { left: 10px; right: 10px; }
+  /* Icons only, so the chips clear the open pill. */
+  .chip { padding: 0 10px; }
+  .chip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mac-only { display: block; }
+  #artboard { grid-template-columns: 1fr; padding: 24px; gap: 28px; }
+  .title { font-size: 26px; }
+  .notes { display: flex; flex-direction: column; }
+  .note.n2 { margin-top: 0; }
+  #shot kbd { display: none; }
+  .ref { aspect-ratio: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
