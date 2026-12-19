@@ -5,6 +5,7 @@ import {
   addItem, captureText, visibleItems, clockLabel,
   cycleMark, emptyText, FILTERS, LEFT_MARGIN,
 } from "./jemuran.js";
+import { ripple } from "./dots.js";
 
 export const DOWNLOAD_URL = "https://github.com/Qaysaraeel/stiq/releases/latest/download/Stiq.dmg";
 
@@ -240,6 +241,7 @@ export function capture(content) {
   if (!state.open) setOpen(true);
   sync();
   bounce();
+  ripple(innerWidth / 2, 140);
   kick();
   live.textContent = `Tergantung di jemuran: ${item.kind === "text" ? item.value.slice(0, 80) : item.kind === "color" ? `warna ${item.value}` : "gambar"}`;
   peek();
@@ -462,12 +464,5 @@ size();
   kick();
 })();
 
-// ---- Backdrop light follows the cursor --------------------------------------
-const panel = document.querySelector(".panel");
-addEventListener("pointermove", (e) => {
-  const r = panel.getBoundingClientRect();
-  document.body.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1));
-  document.body.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100).toFixed(1));
-  document.body.classList.add("pointing");
-});
-document.documentElement.addEventListener("pointerleave", () => document.body.classList.remove("pointing"));
+// ---- The stacked sheets drift against the cursor -----------------------------
+addEventListener("pointermove", (e) => document.body.style.setProperty("--mx", ((e.clientX / innerWidth) * 100).toFixed(1)));

@@ -48,8 +48,15 @@ main { max-width: 1080px; margin: 0 auto; padding: calc(var(--jemuran-h) + 8px) 
 /* The whole page is one screen: the clothesline above, the headline in the space below it. */
 .hero { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: calc(100svh - var(--jemuran-h) - 8px); padding-bottom: 6vh; box-sizing: border-box; }
 .hero h1 { margin: 0; font-size: clamp(32px, 8.8vw, 76px); line-height: 1.02; letter-spacing: -.04em; font-weight: 650; text-wrap: balance; }
-.hero .w { display: inline-block; transform-origin: 50% -0.6em; animation: hang .9s cubic-bezier(.2, .9, .25, 1.15) both; animation-delay: calc(.35s + var(--i) * .16s); }
-.hero .accent { color: var(--orange-ink); }
+/* Each word is filled with a gradient whose bright band keeps passing through, so the headline stays alive. */
+.hero .w {
+  --ink-a: var(--ink); --glint: #ff9a62; display: inline-block; transform-origin: 50% -0.6em; padding-bottom: .08em; margin-bottom: -.08em;
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(105deg, var(--ink-a) 0 40%, var(--glint) 50%, var(--ink-a) 60% 100%); background-size: 260% 100%;
+  animation: hang .9s cubic-bezier(.2, .9, .25, 1.15) calc(.35s + var(--i) * .16s) both, shine 3.6s ease-in-out calc(1.6s + var(--i) * .14s) infinite both;
+}
+.hero .accent { --ink-a: var(--orange-ink); --glint: #ffc59a; }
+@keyframes shine { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0 0; } }
 /* Each word drops onto an invisible line and swings to rest, like a card on the rope. */
 @keyframes hang {
   0% { opacity: 0; transform: translateY(-.55em) rotate(-7deg); filter: blur(6px); }
@@ -57,7 +64,19 @@ main { max-width: 1080px; margin: 0 auto; padding: calc(var(--jemuran-h) + 8px) 
   80% { transform: translateY(0) rotate(-1.2deg); }
   100% { opacity: 1; transform: none; filter: none; }
 }
-@media (prefers-reduced-motion: reduce) { .hero .w { animation: none; } }
+.support { margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; animation: rise .6s ease-out 1.4s both; }
+.support p { margin: 0; font-size: 14px; color: var(--muted); }
+.treat {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--hair);
+  background: var(--chip-hover); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 20px rgba(0, 0, 0, .07); transition: translate .2s, border-color .2s, color .2s;
+}
+.treat:hover { translate: 0 -2px; border-color: var(--orange); color: var(--orange-ink); }
+.treat svg { color: var(--orange); }
+.treat:hover svg { animation: sip .7s ease-in-out; }
+@keyframes rise { from { opacity: 0; translate: 0 10px; } }
+@keyframes sip { 30% { rotate: -14deg; } 65% { rotate: 8deg; } }
+@media (prefers-reduced-motion: reduce) { .hero .w { animation: none; background-image: linear-gradient(var(--ink-a), var(--ink-a)); } .support { animation: none; } }
 
 #toast {
   position: fixed; left: 50%; bottom: 24px; translate: -50% 12px; z-index: 40; padding: 9px 14px; border-radius: 10px;
@@ -135,7 +154,7 @@ main { max-width: 1080px; margin: 0 auto; padding: calc(var(--jemuran-h) + 8px) 
 .card-text b { display: block; font-size: 22px; line-height: 1.1; color: #b8410f; }
 
 /* ---- Backdrop: one big card with two sheets stacked behind it, lit where the cursor is ---- */
-body { --mx: 50; --my: 40; } /* cursor position in percent, set by demo.js */
+body { --mx: 50; } /* cursor position in percent, set by demo.js */
 .backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .backdrop i { position: absolute; display: block; border-radius: 28px; }
 /* The sheets peek out under the card and drift against the cursor, which gives the stack its depth. */
@@ -144,17 +163,9 @@ body { --mx: 50; --my: 40; } /* cursor position in percent, set by demo.js */
 .sheet.s2 { --inset: 34px; --peek: 11px; --drift: .28px; opacity: .65; }
 .panel {
   inset: var(--frame) var(--frame) calc(var(--frame) + 10px); overflow: hidden; border: 1px solid var(--hair);
-  background: radial-gradient(circle, var(--dot) 1px, transparent 1.3px) 0 0 / 22px 22px, radial-gradient(120% 90% at 50% 30%, var(--panel-a), var(--panel-b));
+  background: radial-gradient(120% 90% at 50% 30%, var(--panel-a), var(--panel-b));
   box-shadow: 0 10px 40px rgba(0, 0, 0, .08);
 }
-.panel::after, .spot { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity .35s; }
-/* Soft orange glow, and the dots under it light up. */
-.spot { background: radial-gradient(320px circle at calc(var(--mx) * 1%) calc(var(--my) * 1%), rgba(255, 106, 43, .14), transparent 70%); }
-.panel::after {
-  background: radial-gradient(circle, var(--orange) 1.2px, transparent 1.6px) 0 0 / 22px 22px;
-  -webkit-mask: radial-gradient(220px circle at calc(var(--mx) * 1%) calc(var(--my) * 1%), #000, transparent 75%);
-  mask: radial-gradient(220px circle at calc(var(--mx) * 1%) calc(var(--my) * 1%), #000, transparent 75%);
-}
-body.pointing .spot, body.pointing .panel::after { opacity: 1; }
+.panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 @media (max-width: 720px) { .backdrop i { border-radius: 22px; } }
 @media (prefers-reduced-motion: reduce) { .sheet { translate: none; } }
