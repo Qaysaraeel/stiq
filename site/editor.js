@@ -398,7 +398,7 @@ rigEl.addEventListener("pointerdown", (e) => {
     if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
     if (!ghost) {
       ghost = card.cloneNode(true);
-      ghost.classList.add("ghost");
+      ghost.classList.add("drag-ghost");
       ghost.removeAttribute("tabindex");
       Object.assign(ghost.style, { width: px(r.width), height: px(r.height) });
       document.body.append(ghost);

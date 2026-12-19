@@ -480,3 +480,65 @@ size();
   bounce();
   kick();
 })();
+
+// ---- Install steps: a second, still rope with one card per step --------------
+const steps = document.querySelector("#install .steps");
+const line2 = document.querySelector("#install .line2");
+if (steps && line2) {
+  const lis = [...steps.children];
+  const row = document.createElement("div");
+  row.className = "line2-row";
+  row.setAttribute("role", "tablist");
+  row.setAttribute("aria-label", "Langkah pemasangan");
+  const panel = document.createElement("div");
+  panel.className = "step-detail";
+  panel.setAttribute("role", "tabpanel");
+  const tabs = lis.map((li, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "step-card";
+    b.id = `step-tab-${i + 1}`;
+    b.setAttribute("role", "tab");
+    b.innerHTML = `<i class="peg" aria-hidden="true"></i><b>${i + 1}</b><span></span>`;
+    b.querySelector("span").textContent = li.querySelector("strong").textContent.replace(/\.$/, "");
+    // A gentle sag, like the rope above: cards in the middle hang lower.
+    const t = lis.length > 1 ? i / (lis.length - 1) : 0.5;
+    b.style.setProperty("--dip", `${Math.round(4 * t * (1 - t) * 26)}px`);
+    b.addEventListener("click", () => show(i));
+    row.append(b);
+    return b;
+  });
+  row.addEventListener("keydown", (e) => {
+    const i = tabs.indexOf(document.activeElement);
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (i < 0 || !d) return;
+    e.preventDefault();
+    const n = (i + d + tabs.length) % tabs.length;
+    show(n);
+    tabs[n].focus();
+  });
+  function show(i) {
+    tabs.forEach((b, j) => {
+      b.setAttribute("aria-selected", i === j);
+      b.tabIndex = i === j ? 0 : -1;
+    });
+    panel.setAttribute("aria-labelledby", tabs[i].id);
+    const li = lis[i];
+    const text = document.createElement("p");
+    text.innerHTML = li.innerHTML;
+    panel.replaceChildren(text);
+    if (li.dataset.img) {
+      const img = document.createElement("img");
+      img.src = li.dataset.img;
+      img.alt = li.dataset.alt;
+      img.width = 203;
+      img.height = 210;
+      img.loading = "lazy";
+      panel.append(img);
+    }
+  }
+  line2.append(row, panel);
+  line2.hidden = false;
+  steps.classList.add("sr-only"); // the panel shows one step; the full list stays for screen readers
+  show(0);
+}
