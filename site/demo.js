@@ -85,16 +85,7 @@ function cardBody(item) {
   copy.type = "button";
   copy.textContent = "Salin";
   copy.addEventListener("click", (e) => { e.stopPropagation(); copyItem(item, c); });
-  const paste = document.createElement("button");
-  paste.type = "button";
-  paste.textContent = "Tempel";
-  paste.title = "Tempel ke artboard";
-  paste.setAttribute("aria-label", "Tempel ke artboard");
-  paste.addEventListener("click", (e) => {
-    e.stopPropagation();
-    document.dispatchEvent(new CustomEvent("stiq:paste-card", { detail: item }));
-  });
-  actions.append(copy, paste);
+  actions.append(copy);
   c.append(chip, actions);
   return c;
 }
@@ -199,8 +190,6 @@ function render() {
 export const kickRender = kick;
 
 // ---- Open / close ----------------------------------------------------------
-export const rigEl = rig;
-export const cardOf = (id) => state.items.find((i) => i.id === id);
 
 export function setOpen(open) {
   state.open = open;
@@ -269,7 +258,6 @@ export function capture(content) {
   showInPill(item);
   live.textContent = `Tergantung di jemuran: ${item.kind === "text" ? item.value.slice(0, 80) : pillText.textContent}`;
   peek();
-  document.dispatchEvent(new CustomEvent("stiq:capture", { detail: item }));
   return item;
 }
 
@@ -302,43 +290,6 @@ document.addEventListener("copy", (e) => {
   if (e.target instanceof Element && e.target.closest("#stage")) return;
   const text = captureText(String(getSelection()));
   if (text) capture({ kind: "text", value: text });
-});
-
-const refBackground = (ref) => (ref.dataset.src ? `url("${ref.dataset.src}") center / cover` : getComputedStyle(ref).backgroundImage);
-
-export function decorateRef(ref) {
-  if (ref.querySelector(".ref-copy")) return;
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "ref-copy";
-  b.textContent = "Salin gambar";
-  ref.append(b);
-}
-document.querySelectorAll(".ref").forEach(decorateRef);
-
-// Delegated, so the buttons keep working after the artboard editor rebuilds its layers.
-document.addEventListener("click", (e) => {
-  if (!(e.target instanceof Element)) return;
-  const copyBtn = e.target.closest(".ref-copy");
-  if (copyBtn) {
-    const ref = copyBtn.closest(".ref");
-    capture({ kind: "image", value: refBackground(ref), label: ref.dataset.dim, src: ref.dataset.src || undefined });
-    return;
-  }
-  const sw = e.target.closest(".sw");
-  if (sw) {
-    navigator.clipboard?.writeText(sw.dataset.hex).catch(() => {});
-    capture({ kind: "color", value: sw.dataset.hex });
-  }
-});
-
-document.getElementById("shot").addEventListener("click", () => {
-  const flash = document.createElement("div");
-  flash.className = "flash";
-  document.body.append(flash);
-  setTimeout(() => flash.remove(), reduce ? 0 : 160);
-  const ref = document.querySelector("#artboard .ref");
-  setTimeout(() => capture({ kind: "image", value: ref ? refBackground(ref) : "#ddd", label: "Screenshot", src: ref?.dataset.src || undefined }), reduce ? 0 : 140);
 });
 
 // ---- Layout ----------------------------------------------------------------
@@ -489,65 +440,3 @@ size();
   bounce();
   kick();
 })();
-
-// ---- Install steps: a second, still rope with one card per step --------------
-const steps = document.querySelector("#install .steps");
-const line2 = document.querySelector("#install .line2");
-if (steps && line2) {
-  const lis = [...steps.children];
-  const row = document.createElement("div");
-  row.className = "line2-row";
-  row.setAttribute("role", "tablist");
-  row.setAttribute("aria-label", "Langkah pemasangan");
-  const panel = document.createElement("div");
-  panel.className = "step-detail";
-  panel.setAttribute("role", "tabpanel");
-  const tabs = lis.map((li, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "step-card";
-    b.id = `step-tab-${i + 1}`;
-    b.setAttribute("role", "tab");
-    b.innerHTML = `<i class="peg" aria-hidden="true"></i><b>${i + 1}</b><span></span>`;
-    b.querySelector("span").textContent = li.querySelector("strong").textContent.replace(/\.$/, "");
-    // A gentle sag, like the rope above: cards in the middle hang lower.
-    const t = lis.length > 1 ? i / (lis.length - 1) : 0.5;
-    b.style.setProperty("--dip", `${Math.round(4 * t * (1 - t) * 26)}px`);
-    b.addEventListener("click", () => show(i));
-    row.append(b);
-    return b;
-  });
-  row.addEventListener("keydown", (e) => {
-    const i = tabs.indexOf(document.activeElement);
-    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (i < 0 || !d) return;
-    e.preventDefault();
-    const n = (i + d + tabs.length) % tabs.length;
-    show(n);
-    tabs[n].focus();
-  });
-  function show(i) {
-    tabs.forEach((b, j) => {
-      b.setAttribute("aria-selected", i === j);
-      b.tabIndex = i === j ? 0 : -1;
-    });
-    panel.setAttribute("aria-labelledby", tabs[i].id);
-    const li = lis[i];
-    const text = document.createElement("p");
-    text.innerHTML = li.innerHTML;
-    panel.replaceChildren(text);
-    if (li.dataset.img) {
-      const img = document.createElement("img");
-      img.src = li.dataset.img;
-      img.alt = li.dataset.alt;
-      img.width = 203;
-      img.height = 210;
-      img.loading = "lazy";
-      panel.append(img);
-    }
-  }
-  line2.append(row, panel);
-  line2.hidden = false;
-  steps.classList.add("sr-only"); // the panel shows one step; the full list stays for screen readers
-  show(0);
-}
