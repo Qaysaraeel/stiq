@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Install frontend dependencies
+        working-directory: app
+        run: npm ci
+      - name: Build, sign and draft the release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: Stiq Self-Signed
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          tagName: ${{ github.ref_name }}
+          releaseName: Stiq ${{ github.ref_name }}
+          releaseDraft: true
+          prerelease: true
+          args: --target universal-apple-darwin
+          releaseBody: |
+            Beta untuk macOS 13 ke atas (Apple Silicon dan Intel).
+
+            1. Unduh `Stiq.dmg`, buka, lalu seret Stiq ke Applications.
+            2. Buka Stiq. macOS akan menolaknya karena Stiq belum dinotarisasi Apple.
+            3. Buka System Settings → Privacy & Security, gulir ke bawah, klik **Open Anyway**.
+
+            Langkah ini hanya sekali. Pembaruan berikutnya terpasang dari menu Stiq.
+            Panduan lengkap bergambar: [INSTALL.md](https://github.com/${{ github.repository }}/blob/main/INSTALL.md)
+      # Stable name so the website can link releases/latest/download/Stiq.dmg.
+      - name: Upload Stiq.dmg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/Stiq_*_universal.dmg Stiq.dmg
+          gh release upload "$GITHUB_REF_NAME" Stiq.dmg --clobber

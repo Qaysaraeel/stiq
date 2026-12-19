@@ -1,0 +1,94 @@
+/* macOS sheet style (HIG): system font sizes, grouped rows, buttons bottom right.
+   Colours follow light/dark mode; the accent is the one chosen in System Settings. */
+:root {
+  color-scheme: light dark;
+  --accent: #007aff;
+  --win: #ececec;
+  --label: rgba(0, 0, 0, 0.85);
+  --secondary: rgba(0, 0, 0, 0.5);
+  --sep: rgba(0, 0, 0, 0.1);
+  --group: rgba(0, 0, 0, 0.035);
+  --btn: #fff;
+  --track: rgba(0, 0, 0, 0.09);
+  --red: #ff3b30;
+  --green: #28cd41;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #0a84ff;
+    --win: #2c2c2e;
+    --label: rgba(255, 255, 255, 0.88);
+    --secondary: rgba(255, 255, 255, 0.55);
+    --sep: rgba(255, 255, 255, 0.1);
+    --group: rgba(255, 255, 255, 0.045);
+    --btn: rgba(255, 255, 255, 0.16);
+    --track: rgba(255, 255, 255, 0.14);
+    --red: #ff453a;
+    --green: #32d74b;
+  }
+}
+/* WebKit on macOS knows the user's accent colour; other engines keep the blue above. */
+@supports (color: -apple-system-control-accent) {
+  :root { --accent: -apple-system-control-accent; }
+}
+
+html, body, #root { margin: 0; height: 100%; }
+html, body {
+  background: var(--win);
+  color: var(--label);
+  font: 13px/1.38 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+.ob { height: 100%; display: flex; flex-direction: column; }
+.ob-titlebar { height: 28px; flex: none; }
+.ob-page { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 18px 48px 0; text-align: center; }
+.ob-page h1 { margin: 0; font-size: 20px; line-height: 25px; font-weight: 600; letter-spacing: -0.012em; }
+.ob-sub { margin: 6px 0 0; max-width: 360px; color: var(--secondary); text-wrap: balance; }
+.ob-appicon { width: 88px; height: 88px; margin: 6px 0 12px; }
+.ob-glyph { width: 44px; height: 44px; margin: 10px 0 14px; color: var(--accent); }
+
+.ob-features { list-style: none; margin: 26px 0 0; padding: 0; width: 100%; max-width: 360px; display: grid; gap: 16px; text-align: left; }
+.ob-features li { display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; }
+.ob-features svg { width: 24px; height: 24px; margin-top: 1px; grid-row: span 2; color: var(--accent); }
+.ob-features b { font-weight: 600; }
+.ob-features span { color: var(--secondary); font-size: 12px; line-height: 16px; text-wrap: pretty; }
+
+/* Grouped rows, as in System Settings */
+.ob-group { width: 100%; margin-top: 22px; border-radius: 10px; background: var(--group); box-shadow: inset 0 0 0 0.5px var(--sep); text-align: left; }
+.ob-row { display: flex; align-items: center; gap: 12px; min-height: 24px; padding: 10px 12px; }
+.ob-row + .ob-row { box-shadow: inset 0 0.5px 0 var(--sep); }
+.ob-text { flex: 1; min-width: 0; }
+.ob-text span { display: block; margin-top: 1px; color: var(--secondary); font-size: 12px; line-height: 16px; }
+.ob-text .ob-denied { color: var(--red); }
+.ob-link { margin-left: 4px; border: 0; padding: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.ob-note { margin: 12px 0 0; color: var(--secondary); font-size: 11px; }
+
+/* Small NSSwitch */
+.ob-switch { flex: none; position: relative; width: 32px; height: 18px; border: 0; padding: 0; border-radius: 9px; background: var(--track); box-shadow: inset 0 0 0 0.5px var(--sep); cursor: pointer; transition: background 0.15s; }
+.ob-switch::after { content: ""; position: absolute; top: 1px; left: 1px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.06); transition: transform 0.15s; }
+.ob-switch[aria-checked="true"] { background: var(--accent); }
+.ob-switch[aria-checked="true"]::after { transform: translateX(14px); }
+.ob-switch:disabled { opacity: 0.6; cursor: progress; }
+
+.ob-status { margin-top: 24px; min-height: 58px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--secondary); }
+.ob-status.berhasil { color: var(--label); }
+.ob-status.ditolak { color: var(--red); }
+.ob-spinner { width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--sep); border-top-color: var(--secondary); animation: ob-spin 0.9s linear infinite; }
+.ob-check { width: 22px; height: 22px; color: var(--green); }
+kbd { font: 12px -apple-system, sans-serif; padding: 1px 5px; border-radius: 4px; background: var(--btn); box-shadow: 0 0 0 0.5px var(--sep), 0 0.5px 0 var(--sep); color: var(--label); }
+
+/* Push buttons, bottom right; the default one carries the accent. */
+.ob-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 16px 20px 20px; }
+.ob-btn { min-width: 84px; height: 28px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--btn); color: var(--label); font: 13px -apple-system, sans-serif; cursor: pointer; box-shadow: 0 0 0 0.5px var(--sep), 0 0.5px 1px rgba(0, 0, 0, 0.12); }
+.ob-default { background: var(--accent); color: #fff; box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.2), inset 0 0.5px 0 rgba(255, 255, 255, 0.18); }
+.ob-btn:focus-visible, .ob-switch:focus-visible, .ob-link:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 1px; }
+
+@keyframes ob-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-spinner { animation-duration: 3s; }
+  .ob-switch, .ob-switch::after { transition: none; }
+}
