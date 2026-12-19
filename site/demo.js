@@ -276,8 +276,15 @@ export function capture(content) {
 async function copyItem(item, cardEl) {
   try {
     if (item.kind === "image" && item.src) {
-      const blob = await (await fetch(item.src)).blob();
-      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      let blob = await (await fetch(item.src)).blob();
+      if (blob.type !== "image/png") {
+        // Browsers only put PNG images on the clipboard.
+        const bmp = await createImageBitmap(blob);
+        const c = new OffscreenCanvas(bmp.width, bmp.height);
+        c.getContext("2d").drawImage(bmp, 0, 0);
+        blob = await c.convertToBlob({ type: "image/png" });
+      }
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
     } else {
       await navigator.clipboard.writeText(item.kind === "image" ? item.label ?? "" : item.value);
     }
