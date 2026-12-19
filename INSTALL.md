@@ -5,10 +5,11 @@ Kebutuhan: macOS 13 Ventura atau lebih baru, Mac Apple Silicon atau Intel.
 ## Langkah
 
 1. **Unduh** [`Stiq.dmg`](https://github.com/Qaysaraeel/stiq/releases/latest/download/Stiq.dmg) dari rilis terbaru.
-2. **Buka DMG-nya**, lalu seret Stiq ke folder Applications.
-3. **Buka Stiq dari Applications.** macOS akan menolak membukanya. Tutup peringatannya, lalu buka
-   System Settings → Privacy & Security, gulir ke bagian Security, dan klik **Open Anyway**.
-   Konfirmasi sekali lagi, dan Stiq terbuka.
+2. **Buka `Stiq.dmg`.** macOS menolak membukanya karena Stiq belum dinotarisasi Apple. Klik Selesai,
+   buka System Settings → Privacy & Security, gulir ke bagian Security, dan klik **Open Anyway**.
+   Setelah DMG terbuka, seret Stiq ke folder Applications.
+3. **Buka Stiq dari Applications.** macOS menolak sekali lagi, kali ini untuk aplikasinya. Ulangi
+   langkah yang sama: Privacy & Security, lalu **Open Anyway**. Konfirmasi, dan Stiq terbuka.
 4. **Ikuti onboarding.** Pilih apa yang boleh ditangkap (screenshot, teks dan gambar yang disalin),
    lalu coba tekan ⇧⌘4 atau salin sesuatu. Jemuran bisa dibuka kapan saja dengan ⌥Space atau ikon di menu bar.
 

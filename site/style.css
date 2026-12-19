@@ -259,3 +259,4 @@ footer a:hover { color: var(--ink); }
   .step-detail { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { .step-card { transition: none; } }
+@media (prefers-color-scheme: dark) { .card.dl { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 8px 20px rgba(0, 0, 0, .4); } }
