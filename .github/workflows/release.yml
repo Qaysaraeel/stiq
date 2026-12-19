@@ -53,7 +53,7 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: Stiq ${{ github.ref_name }}
           releaseDraft: true
-          prerelease: true
+          prerelease: false
           args: --target universal-apple-darwin
           releaseBody: |
             Beta untuk macOS 13 ke atas (Apple Silicon dan Intel).
