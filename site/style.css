@@ -64,18 +64,26 @@ main { max-width: 1080px; margin: 0 auto; padding: calc(var(--jemuran-h) + 8px) 
   80% { transform: translateY(0) rotate(-1.2deg); }
   100% { opacity: 1; transform: none; filter: none; }
 }
-.support { margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; animation: rise .6s ease-out 1.4s both; }
+.support { margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 16px; animation: rise .6s ease-out 1.4s both; }
 .support p { margin: 0; font-size: 14px; color: var(--muted); }
 .treat {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--hair);
-  background: var(--chip-hover); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 20px rgba(0, 0, 0, .07); transition: translate .2s, border-color .2s, color .2s;
+  position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 10px;
+  min-height: 56px; padding: 0 30px; border-radius: 999px; background: linear-gradient(180deg, #ff8a3d, #ff5a1f);
+  color: #1a0b03; font-size: 17px; font-weight: 700; text-decoration: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -2px 0 rgba(0, 0, 0, .18) inset, 0 12px 30px rgba(255, 90, 31, .45);
+  transition: translate .2s, box-shadow .2s; animation: glow 2.6s ease-out infinite;
 }
-.treat:hover { translate: 0 -2px; border-color: var(--orange); color: var(--orange-ink); }
-.treat svg { color: var(--orange); }
+.treat::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .65) 50%, transparent 65%); translate: -100% 0; animation: sweep 2.6s ease-in-out infinite; }
+.treat:hover { translate: 0 -3px; box-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -2px 0 rgba(0, 0, 0, .18) inset, 0 18px 40px rgba(255, 90, 31, .6); }
+.treat:active { translate: 0; }
+.treat svg { width: 22px; height: 22px; }
 .treat:hover svg { animation: sip .7s ease-in-out; }
+.treat:focus-visible { animation: none; outline: 3px solid var(--select); outline-offset: 3px; }
+@keyframes sweep { 55%, 100% { translate: 100% 0; } }
+@keyframes glow { 0% { outline: 0 solid rgba(255, 106, 43, .5); } 70%, 100% { outline: 14px solid rgba(255, 106, 43, 0); } }
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
 @keyframes sip { 30% { rotate: -14deg; } 65% { rotate: 8deg; } }
+@media (prefers-reduced-motion: reduce) { .treat, .treat::after { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .hero .w { animation: none; background-image: linear-gradient(var(--ink-a), var(--ink-a)); } .support { animation: none; } }
 
 #toast {
